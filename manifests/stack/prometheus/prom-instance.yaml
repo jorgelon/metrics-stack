@@ -32,7 +32,41 @@ spec:
     fsGroup: 2000
     runAsNonRoot: true
     runAsUser: 1000
-  # Replicas, retention, storage and container sizes are not declared here. Copy
-  # examples/prom-instance.yaml into your own source for one replica keeping
-  # 7 days on its own volume, with both containers sized. Every one of those
-  # values tracks the cluster, so this directory sets none of them.
+  # One replica keeping 7 days on its own volume. This is the simple shape: no
+  # high availability, no long term storage, no remote write.
+  replicas: 1
+  retention: 7d
+  # The prometheus container reserves half a CPU and 4Gi of memory. The memory
+  # request equals the limit, so the pod lands in the Guaranteed QoS class for
+  # memory. There is no CPU limit, to avoid throttling a query burst. A cluster
+  # with many more series needs other numbers.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 4Gi
+    limits:
+      memory: 4Gi
+  containers:
+    - name: config-reloader
+      # No CPU limit here. The --config-reloader-cpu-limit=0 argument in
+      # manifests/stack/prometheus-operator/kustomization.yaml removes the
+      # operator default of 10m. Without that argument the request below is
+      # above the limit and the StatefulSet is invalid.
+      resources:
+        requests:
+          cpu: 100m
+          memory: 100Mi
+        limits:
+          memory: 100Mi
+  # 100Gi holds 7 days on a mid-sized cluster. The storage class is a sentinel.
+  # A consumer must replace changeme with a class of its cluster in a patch. The
+  # sentinel binds nothing, so a forgotten patch leaves the pod Pending instead
+  # of landing the time series on the wrong disk.
+  storage:
+    volumeClaimTemplate:
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 100Gi
+        storageClassName: changeme

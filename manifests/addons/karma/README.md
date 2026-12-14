@@ -6,7 +6,8 @@ Karma is a multi-Alertmanager dashboard for browsing and filtering alerts.
 
 This directory is a plain kustomization. It renders into the `monitoring` namespace.
 List it under `resources:`. Read [DEPLOYING.md](../../../DEPLOYING.md) for the full
-walkthrough. It reads a ConfigMap that you build from the example.
+walkthrough. It reads the `karma-config-static` ConfigMap of the release, and an optional
+`karma-config` ConfigMap that you build from the example.
 
 ```yaml
 resources:
@@ -17,6 +18,7 @@ resources:
 
 | File                    | Description       |
 |-------------------------|-------------------|
+| `k8s-cm-karma-config-static.yaml` | ConfigMap `karma-config-static` with the fixed default settings |
 | `k8s-deploy-karma.yaml` | Karma Deployment  |
 | `k8s-svc-karma.yaml`    | Karma Service     |
 
@@ -76,6 +78,38 @@ error.
 Karma connects to the Alertmanager instance in the `monitoring` namespace on its own. The
 base creates no route, so copy the example above, or write your own Ingress.
 
+Karma reads its settings from two ConfigMaps:
+
+| ConfigMap | Owner | Required | Format | Holds |
+|---|---|---|---|---|
+| `karma-config-static` | the release | yes | the file `karma.yaml`, mounted at `/etc/karma` | fixed default settings |
+| `karma-config` | the consumer | no | environment variables, loaded with `envFrom` | the settings of one instance |
+
+Karma reads the file first and the environment variables after it. So a key in
+`karma-config` overrides the same key in `karma-config-static`. Some settings are lists,
+for example `history.rewrite`. Karma reads lists only from the file, so they go into
+`karma-config-static`. To change one of them, patch `karma-config-static` from your own
+kustomization.
+
+The Deployment carries a Stakater Reloader annotation for both ConfigMaps. If Reloader
+runs in the cluster, a change to either ConfigMap restarts Karma.
+
+### Alert history
+
+Karma shows how often an alert fired in the last 24 hours. It queries the Prometheus
+server at the address in the source link of the alert. Prometheus `k8s` sets no
+`externalUrl`, so that address is the pod hostname, for example
+`http://prometheus-k8s-0:9090`. Karma cannot resolve that name and logs
+`History query failed`.
+
+`karma-config-static` holds a `history.rewrite` rule. The rule sends these queries to the
+`prometheus-operated` Service in the `monitoring` namespace.
+
+If you set `spec.externalUrl` on Prometheus `k8s`, the source links use that address
+instead and the rule matches nothing. Then Karma must reach the external address, or you
+add a rule for it in a patch on `karma-config-static`.
+
 ## References
 
 - [Karma](https://github.com/prymitive/karma)
+- [Karma configuration options](https://github.com/prymitive/karma/blob/main/docs/CONFIGURATION.md)

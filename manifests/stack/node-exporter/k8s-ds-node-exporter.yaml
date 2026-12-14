@@ -59,6 +59,11 @@ spec:
             - --secure-listen-address=[$(IP)]:9100
             - --tls-cipher-suites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305
             - --upstream=http://127.0.0.1:9100/
+            # Serves /healthz over TLS, with no token, on the host of
+            # --secure-listen-address. The probes below use it. A tcpSocket
+            # probe on 9100 closes the connection before the TLS handshake,
+            # and kube-rbac-proxy logs "TLS handshake error ... EOF" for it.
+            - --proxy-endpoints-port=9101
             # - "--v=10"
           env:
             - name: IP
@@ -71,6 +76,21 @@ spec:
             - containerPort: 9100
               hostPort: 9100
               name: https
+            - containerPort: 9101
+              hostPort: 9101
+              name: https-health
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: https-health
+              scheme: HTTPS
+            failureThreshold: 6
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: https-health
+              scheme: HTTPS
+            failureThreshold: 3
           resources:
             limits:
               memory: 70Mi

@@ -1,0 +1,26 @@
+# Fixed default settings of Karma, shipped with the release. The karma
+# Deployment mounts this ConfigMap at /etc/karma and points CONFIG_FILE at
+# karma.yaml. The mount is not optional, so this ConfigMap must exist.
+#
+# These settings are in a file because Karma reads lists only from its
+# configuration file, never from environment variables. The settings of one
+# instance go into the optional `karma-config` ConfigMap as environment
+# variables. Karma reads the file first and the environment variables after
+# it, so an environment variable overrides the same key of this file.
+#
+# history.rewrite: Karma queries the alert history at the address in the
+# source link of each alert. Prometheus `k8s` sets no externalUrl, so that
+# address is the pod hostname, for example http://prometheus-k8s-0:9090, which
+# Karma cannot resolve. The rule sends these queries to the Service instead.
+#
+# To change these settings, patch this ConfigMap from your own kustomization.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: karma-config-static
+data:
+  karma.yaml: |
+    history:
+      rewrite:
+        - source: 'http://prometheus-k8s-([0-9]+):9090'
+          uri: 'http://prometheus-operated.monitoring.svc:9090'

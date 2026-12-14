@@ -1,6 +1,6 @@
 # Kube State Metrics
 
-Hand-crafted manifests for kube-state-metrics — generates Prometheus metrics from Kubernetes object state.
+Hand-crafted manifests for kube-state-metrics. It generates Prometheus metrics from the state of Kubernetes objects.
 
 ## How to deploy
 
@@ -28,7 +28,22 @@ resources:
 
 ## Extending RBAC for Custom Resources
 
-To add metrics for custom resources (e.g. Gateway API), add the relevant app directory to your root `components:` instead of `resources:`. See [manifests/apps/gateway-api/](../../apps/gateway-api/), a kustomize component that patches this ClusterRole and Deployment — so it composes with the whole `stack/` kustomization instead of replacing this directory.
+To add metrics for custom resources, for example Gateway API, list the app directory under `components:` of your root kustomization, not under `resources:`. Read [manifests/apps/gateway-api/](../../apps/gateway-api/). It is a kustomize component that patches this ClusterRole and Deployment. So it works together with the whole `stack/` kustomization and does not replace this directory.
+
+## Upgrading
+
+The `images:` entry of `kustomization.yaml` selects the kube-state-metrics version.
+The files of this directory follow the upstream standard example of that version.
+
+When you change the image tag, follow these steps:
+
+1. Open `examples/standard` of the upstream repository at the new tag.
+2. Compare `cluster-role.yaml` with `k8s-cr-kube-state-metrics.yaml`.
+3. Add every new resource to the ClusterRole.
+
+A newer version can watch new resource kinds by default. If the ClusterRole does not allow them, kube-state-metrics logs a `forbidden` error on every retry and drops the metrics of those kinds.
+
+Keep the Deployment selector `app: kube-state-metrics`. The selector of a Deployment cannot change after it is created.
 
 ## References
 

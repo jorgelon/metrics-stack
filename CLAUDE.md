@@ -9,6 +9,10 @@ It is built entirely with Kustomize, the Prometheus Operator and the Grafana Ope
 There is no application code, no build system and no test suite.
 The deliverable is YAML.
 
+The repository also tests a CI/CD procedure.
+That procedure follows a personal method that combines patterns that enterprises commonly use.
+The method is not a formal standard.
+
 This repository is public.
 Never commit internal information: AWS ARNs, internal project names, cluster names, hostnames, IP addresses or credentials.
 
@@ -79,7 +83,7 @@ Render it through a test kustomization that lists it under `components:`.
 A manifest that holds the literal sentinel `changeme` is an example, never a resource and never a component.
 It lives in an `examples/` sub-directory of the component it belongs to.
 That directory carries no `kustomization.yaml`, so the release never renders it, and no kustomization lists it under `resources:` or `components:`.
-The current ones are `manifests/stack/examples`, `manifests/stack/alertmanager/examples`, `manifests/stack/grafana/examples`, `manifests/stack/prometheus/examples`, `manifests/addons/karma/examples` and `manifests/apps/quarkus/examples`.
+The current ones are `manifests/stack/examples`, `manifests/stack/alertmanager/examples`, `manifests/stack/grafana/examples`, `manifests/addons/karma/examples` and `manifests/apps/quarkus/examples`.
 
 Every other directory renders complete.
 It needs no overlay to work, so a build of it is either deployable or broken, never quietly useless.
@@ -167,7 +171,9 @@ A dashboard is sourced by `url:`, by `grafanaCom.id:` or by inline JSON.
 - Loki: this component adds a Grafana datasource that points at `http://loki.loki.svc.cluster.local:3100`. The dashboards come from loki-mixin-compiled.
 - Grafana: the instance reads environment variables from an optional `grafana-env` ConfigMap and an optional `grafana-env` Secret, in that order, and carries the generic Stakater Reloader annotation `reloader.stakater.com/auto: "true"`. The consumer supplies both, or copies `stack/examples/eso-css.yaml` and the two files of `stack/grafana/examples/azure-auth` to build them for Azure AD. The ConfigMap holds the settings with no secret, and the ExternalSecret builds the Secret from Azure Key Vault. The store in `stack/examples/eso-css.yaml` is shared by the whole stack, so it lives in no child directory. The instance runs one replica with the `Recreate` strategy and mounts a claim named `grafana`. The release does not create that claim, so the consumer copies `stack/grafana/examples/k8s-pvc-grafana.yaml`. Without the copy the pod stays `Pending`.
 - kubernetes-mixin: the scheduler, controller-manager and kube-proxy alerts are disabled on purpose, because managed control planes do not expose them.
-- Prometheus and Alertmanager: the shipped instances declare no storage and no container size. Both values track the cluster, so `stack/prometheus/examples/prom-instance.yaml` and `stack/alertmanager/examples/prom-am-instance.yaml` carry them. The `--config-reloader-cpu-limit=0` argument in `manifests/stack/prometheus-operator/kustomization.yaml` removes the 10m CPU limit that the operator gives every config-reloader sidecar. Without it the request in either example is above the limit and the StatefulSet is invalid.
+- Prometheus: the instance assumes a single replica. It keeps 7 days on a 100Gi claim and sizes both containers. The claim sets `storageClassName: changeme`, so the consumer must patch in a storage class, or the pod stays `Pending`. A consumer changes any other value with the same patch.
+- Alertmanager: the shipped instance declares no storage and no container size. Both values track the cluster, so `stack/alertmanager/examples/prom-am-instance.yaml` carries them.
+- config-reloader: the `--config-reloader-cpu-limit=0` argument in `manifests/stack/prometheus-operator/kustomization.yaml` removes the 10m CPU limit that the operator gives every config-reloader sidecar. Without it the config-reloader request of the Prometheus instance and of the Alertmanager example is above the limit, and the StatefulSet is invalid.
 - Metrics Server: `stack/metrics-server/kustomization.yaml` selects the version directory and adds `--kubelet-insecure-tls` with a JSON 6902 patch. A version directory holds the upstream manifest only, so a consumer never references it directly.
 - Alertmanager: the instance ships with no routing. `stack/alertmanager/msteams` is the one deployable receiver, and it reads a secret it does not create. The mail receiver and both webhook secret sources are examples.
 

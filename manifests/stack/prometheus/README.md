@@ -25,45 +25,26 @@ resources:
 | `k8s-crb-prometheus.yaml`         | ClusterRoleBinding                       |
 | `grafana-db-prometheus.yaml`      | Grafana dashboard for Prometheus itself  |
 
-## Examples
+## Storage and sizing
 
-`examples/` holds manifests to copy into your own source. The directory carries no
-`kustomization.yaml`, so the release never renders it. Copy a file, replace every
-`changeme`, and list the copy in your own kustomization. A patch goes into your
-`overlays/` folder, and a resource goes into your `instance/` folder.
+The instance runs one replica that keeps 7 days on its own 100Gi volume. This is the
+simple shape: no high availability, no long term storage and no remote write.
 
-| File | What it does | Copy into | List under |
-|---|---|---|---|
-| `prom-instance.yaml` | One replica keeping 7 days on a 100Gi volume, with both containers sized | `overlays/` | `patches:` |
-
-```yaml
-resources:
-  - <release>/stack
-patches:
-  - path: overlays/prom-instance.yaml
-```
-
-The base declares no replicas, no retention, no storage and no container size. Without a
-patch like the example, the operator runs one replica writing to an `emptyDir` with the
-default retention, and every restart loses the data. This is the simple shape: one
-replica, local disk, no high availability, no long term storage and no remote write.
-
-Replace `storageClassName: changeme` with a storage class of your cluster. Keep `stack`
-under `resources:`, because a patch with no target fails the build. 100Gi holds 7 days on
-a mid-sized cluster. The operator does not resize an existing claim, so a later change
+The claim sets `storageClassName: changeme`. You must replace it with a storage class of
+your cluster in a patch. If you forget the patch, the claim binds nothing and the pod stays
+`Pending`. 100Gi holds 7 days
+on a mid-sized cluster. The operator does not resize an existing claim, so a later change
 needs a new claim, or the StatefulSet deleted with `--cascade=orphan`.
 
-Two alternatives exist. One is two replicas for high availability, where each replica
-keeps its own copy on its own volume and Alertmanager deduplicates the alerts. The other
-is remote write to a long term store, such as Thanos or Mimir, where local retention drops
-to a few hours. This release ships no example for either one yet.
+The prometheus container requests 500m CPU and 4Gi of memory. The config-reloader sidecar
+requests 100m CPU and 100Mi of memory. Each memory request equals its limit, so the pod
+lands in the Guaranteed QoS class for memory. Neither container declares a CPU limit.
+The prometheus container tracks the number of series in the cluster, so 4Gi is a starting
+point. Raise it from the memory that the container actually uses.
 
-## Sizing
-
-`prom-instance.yaml` sizes neither container. The prometheus container tracks the number of
-series the cluster produces. No two clusters agree on that, so the size belongs in the
-consuming kustomization. `examples/prom-instance.yaml` carries both sizes, in the same
-patch as the storage:
+To set the storage class or change a value, write a patch on the Prometheus named `k8s`.
+List it under `patches:`. Keep `stack` under `resources:`, because a patch with no target
+fails the build. This patch sets the storage class and raises the memory:
 
 ```yaml
 # overlays/prom-instance.yaml
@@ -74,23 +55,19 @@ metadata:
 spec:
   resources:
     requests:
-      cpu: 500m
-      memory: 4Gi
+      memory: 8Gi
     limits:
-      memory: 4Gi
-  containers:
-    - name: config-reloader
-      resources:
-        requests:
-          cpu: 100m
-          memory: 100Mi
-        limits:
-          memory: 100Mi
+      memory: 8Gi
+  storage:
+    volumeClaimTemplate:
+      spec:
+        storageClassName: my-storage-class
 ```
 
-Each memory request equals its limit, so the pod lands in the Guaranteed QoS class for
-memory. Neither container declares a CPU limit. 500m CPU and 4Gi of memory is a starting
-point. Raise it from the memory that the container actually uses.
+Two alternatives exist. One is two replicas for high availability, where each replica
+keeps its own copy on its own volume and Alertmanager deduplicates the alerts. The other
+is remote write to a long term store, such as Thanos or Mimir, where local retention drops
+to a few hours. This release ships no example for either one yet.
 
 ## Scrape Classes
 

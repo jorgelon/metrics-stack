@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: karma
   annotations:
-    configmap.reloader.stakater.com/reload: "karma-config"
+    configmap.reloader.stakater.com/reload: "karma-config,karma-config-static"
 spec:
   selector:
     matchLabels:
@@ -23,10 +23,18 @@ spec:
           env:
             - name: ALERTMANAGER_URI
               value: http://alertmanager-operated:9093
+            # Fixed defaults from the karma-config-static ConfigMap
+            - name: CONFIG_FILE
+              value: /etc/karma/karma.yaml
+          # Settings of one instance. They override the same keys of the file.
           envFrom:
             - configMapRef:
                 name: karma-config
                 optional: true
+          volumeMounts:
+            - name: karma-config-static
+              mountPath: /etc/karma
+              readOnly: true
           resources:
             limits:
               memory: 100Mi
@@ -42,3 +50,7 @@ spec:
             httpGet:
               path: /health
               port: http
+      volumes:
+        - name: karma-config-static
+          configMap:
+            name: karma-config-static

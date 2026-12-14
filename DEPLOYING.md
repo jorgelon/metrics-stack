@@ -21,10 +21,10 @@ Never set `namespace:` in it. Each directory of the release fixes its own namesp
 own `kustomization.yaml`, and most render into `monitoring`. Two render elsewhere on
 purpose. A root namespace breaks both.
 
-| Directory | Resource | Namespace | Reason |
-|---|---|---|---|
-| [`stack/metrics-server`](manifests/stack/metrics-server/README.md) | all | `kube-system` | Official upstream manifest. Metrics Server is an API extension |
-| [`apps/etcd`](manifests/apps/etcd/README.md) | `k8s-svc-etcd-metrics.yaml` | `kube-system` | Headless Service over the etcd pods, which run there |
+| Directory                                                          | Resource                    | Namespace     | Reason                                                         |
+|--------------------------------------------------------------------|-----------------------------|---------------|----------------------------------------------------------------|
+| [`stack/metrics-server`](manifests/stack/metrics-server/README.md) | all                         | `kube-system` | Official upstream manifest. Metrics Server is an API extension |
+| [`apps/etcd`](manifests/apps/etcd/README.md)                       | `k8s-svc-etcd-metrics.yaml` | `kube-system` | Headless Service over the etcd pods, which run there           |
 
 Apply the labels at the root instead. The label `app.kubernetes.io/part-of: metrics-stack`
 is the wiring label. Prometheus selects monitors and rules by it, and Grafana selects
@@ -52,23 +52,22 @@ the file, replace every sentinel, then list your copy. A patch goes into `overla
 under `patches:`. A full resource goes into `instance/` and under `resources:`. A patch
 needs its target directory still in `resources:`.
 
-| File to copy | Folder | Field | Replace |
-|---|---|---|---|
-| [`stack/examples/eso-css.yaml`](manifests/stack/README.md) | `instance/` | `resources:` | `tenantId`, `vaultUrl` |
-| [`stack/prometheus/examples/prom-instance.yaml`](manifests/stack/prometheus/README.md) | `overlays/` | `patches:` | `storageClassName`, and the sizes |
-| [`stack/alertmanager/examples/prom-am-instance.yaml`](manifests/stack/alertmanager/README.md) | `overlays/` | `patches:` | `storageClassName`, and the sizes |
-| `stack/alertmanager/examples/prom-amc-smtp.yaml` | `instance/` | `resources:` | `from`, `to`, `smarthost` |
-| `stack/alertmanager/examples/eso-ss.yaml` | `instance/` | `resources:` | `region` |
-| `stack/alertmanager/examples/eso-es-msteams-webhook-url-awssm.yaml` | `instance/` | `resources:` | `remoteRef.key` |
-| `stack/alertmanager/examples/eso-es-msteams-webhook-url-azurekv.yaml` | `instance/` | `resources:` | the vault key of your own tenant |
-| [`stack/grafana/examples/k8s-pvc-grafana.yaml`](manifests/stack/grafana/README.md) | `instance/` | `resources:` | `storageClassName`. Required |
-| `stack/grafana/examples/gapi-httproute.yaml` | `instance/` | `resources:` | gateway name, namespace, section, hostname |
-| `stack/grafana/examples/grafana-ds-loki.yaml` | `overlays/` | `patches:` | the Loki service URL |
-| `stack/grafana/examples/azure-auth/k8s-cm-grafana-env.yaml` | `instance/` | `resources:` | nothing |
-| `stack/grafana/examples/eso-es-grafana-env-akv.yaml` | `instance/` | `resources:` | nothing. Create the vault secrets first |
-| [`addons/karma/examples/k8s-cm-karma-config.yaml`](manifests/addons/karma/README.md) | `instance/` | `resources:` | the receiver name |
-| `addons/karma/examples/gapi-httproute.yaml` | `instance/` | `resources:` | gateway name, namespace, section, hostname |
-| [`apps/quarkus/examples/prom-sm-quarkus.yaml`](manifests/apps/quarkus/README.md) | `instance/` | `resources:` | name, metrics path, namespace, selector |
+| File to copy                                                                                  | Folder      | Field        | Replace                                    |
+|-----------------------------------------------------------------------------------------------|-------------|--------------|--------------------------------------------|
+| [`stack/examples/eso-css.yaml`](manifests/stack/README.md)                                    | `instance/` | `resources:` | `tenantId`, `vaultUrl`                     |
+| [`stack/alertmanager/examples/prom-am-instance.yaml`](manifests/stack/alertmanager/README.md) | `overlays/` | `patches:`   | `storageClassName`, and the sizes          |
+| `stack/alertmanager/examples/prom-amc-smtp.yaml`                                              | `instance/` | `resources:` | `from`, `to`, `smarthost`                  |
+| `stack/alertmanager/examples/eso-ss.yaml`                                                     | `instance/` | `resources:` | `region`                                   |
+| `stack/alertmanager/examples/eso-es-msteams-webhook-url-awssm.yaml`                           | `instance/` | `resources:` | `remoteRef.key`                            |
+| `stack/alertmanager/examples/eso-es-msteams-webhook-url-azurekv.yaml`                         | `instance/` | `resources:` | the vault key of your own tenant           |
+| [`stack/grafana/examples/k8s-pvc-grafana.yaml`](manifests/stack/grafana/README.md)            | `instance/` | `resources:` | `storageClassName`. Required               |
+| `stack/grafana/examples/gapi-httproute.yaml`                                                  | `instance/` | `resources:` | gateway name, namespace, section, hostname |
+| `stack/grafana/examples/grafana-ds-loki.yaml`                                                 | `overlays/` | `patches:`   | the Loki service URL                       |
+| `stack/grafana/examples/azure-auth/k8s-cm-grafana-env.yaml`                                   | `instance/` | `resources:` | nothing                                    |
+| `stack/grafana/examples/eso-es-grafana-env-akv.yaml`                                          | `instance/` | `resources:` | nothing. Create the vault secrets first    |
+| [`addons/karma/examples/k8s-cm-karma-config.yaml`](manifests/addons/karma/README.md)          | `instance/` | `resources:` | the receiver name                          |
+| `addons/karma/examples/gapi-httproute.yaml`                                                   | `instance/` | `resources:` | gateway name, namespace, section, hostname |
+| [`apps/quarkus/examples/prom-sm-quarkus.yaml`](manifests/apps/quarkus/README.md)              | `instance/` | `resources:` | name, metrics path, namespace, selector    |
 
 Two files need care. `grafana-ds-loki.yaml` patches a datasource that `apps/loki` brings
 in, so keep `apps/loki` under `resources:`. `eso-css.yaml` is cluster-scoped, so its
@@ -100,19 +99,19 @@ shipped receiver, and it reads a webhook Secret that you supply.
 Add one path per monitored application. All render into `monitoring` and all go under
 `resources:`, except where the table says otherwise.
 
-| Directory | Field | Notes |
-|---|---|---|
-| `apps/core` | `resources:` | Node and volume rules. Deploy it on every cluster |
-| `apps/kubernetes` | `resources:` | Control plane rules and dashboards |
-| `apps/coredns` | `resources:` | Rules and dashboards. Ships no scrape target |
-| `apps/coredns/kubeadm` | `resources:` | The kubeadm scrape target |
-| `apps/coredns/ionos` | `resources:` | The IONOS scrape target |
-| `apps/coredns/eks-auto-mode` | `components:` | The EKS Auto Mode scrape target. Patches node-exporter |
-| `apps/gateway-api` | `components:` | Patches the kube-state-metrics ClusterRole and Deployment |
-| `apps/etcd` | `resources:` | One Service renders into `kube-system` |
-| `apps/metallb` | `resources:` | Two Services render into `metallb-system` |
-| `apps/quarkus` | `resources:` | Dashboard only. Write the scrape target from the example |
-| `apps/argocd`, `apps/cilium`, `apps/cloudnative-pg`, `apps/envoy-gateway`, `apps/external-secrets`, `apps/infisical`, `apps/karpenter`, `apps/keycloak`, `apps/kured`, `apps/loki`, `apps/x509-certificate-exporter` | `resources:` | One path each |
+| Directory                                                                                                                                                                                                            | Field         | Notes                                                     |
+|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|-----------------------------------------------------------|
+| `apps/core`                                                                                                                                                                                                          | `resources:`  | Node and volume rules. Deploy it on every cluster         |
+| `apps/kubernetes`                                                                                                                                                                                                    | `resources:`  | Control plane rules and dashboards                        |
+| `apps/coredns`                                                                                                                                                                                                       | `resources:`  | Rules and dashboards. Ships no scrape target              |
+| `apps/coredns/kubeadm`                                                                                                                                                                                               | `resources:`  | The kubeadm scrape target                                 |
+| `apps/coredns/ionos`                                                                                                                                                                                                 | `resources:`  | The IONOS scrape target                                   |
+| `apps/coredns/eks-auto-mode`                                                                                                                                                                                         | `components:` | The EKS Auto Mode scrape target. Patches node-exporter    |
+| `apps/gateway-api`                                                                                                                                                                                                   | `components:` | Patches the kube-state-metrics ClusterRole and Deployment |
+| `apps/etcd`                                                                                                                                                                                                          | `resources:`  | One Service renders into `kube-system`                    |
+| `apps/metallb`                                                                                                                                                                                                       | `resources:`  | Two Services render into `metallb-system`                 |
+| `apps/quarkus`                                                                                                                                                                                                       | `resources:`  | Dashboard only. Write the scrape target from the example  |
+| `apps/argocd`, `apps/cilium`, `apps/cloudnative-pg`, `apps/envoy-gateway`, `apps/external-secrets`, `apps/infisical`, `apps/karpenter`, `apps/keycloak`, `apps/kured`, `apps/loki`, `apps/x509-certificate-exporter` | `resources:`  | One path each                                             |
 
 Add exactly one CoreDNS scrape target, always next to the parent `apps/coredns`. Two
 targets produce the same job name twice. Read the README of each app before you add it,

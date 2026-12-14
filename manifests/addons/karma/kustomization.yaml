@@ -1,5 +1,6 @@
 namespace: monitoring
 resources:
+  - k8s-cm-karma-config-static.yaml
   - k8s-deploy-karma.yaml
   - k8s-svc-karma.yaml
 labels:
